@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Means Intelligence Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-main: #050505;
+            --bg-card: #111111;
+            --border-color: #222222;
+            --accent: #00FFA3;
+            --accent-glow: rgba(0, 255, 163, 0.15);
+            --text-main: #ffffff;
+            --text-muted: #888888;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            padding-bottom: 150px; /* Space for bottom navbar */
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .navbar-brand {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            color: var(--text-main) !important;
+        }
+
+        .card-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            height: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .card-panel:hover {
+            border-color: #333;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .section-header {
+            color: var(--accent);
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-header::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        .chart-container img {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            border: 1px solid #222;
+        }
+
+        .insight-box {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid var(--accent);
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: #ccc;
+        }
+
+        /* Bottom Control Panel */
+        .bottom-control {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: rgba(10, 10, 10, 0.9);
+            backdrop-filter: blur(15px);
+            border-top: 1px solid var(--accent);
+            padding: 20px 0;
+            z-index: 1000;
+            box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+        }
+
+        .btn-action {
+            background: var(--accent);
+            color: #000;
+            font-weight: 700;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 8px;
+        }
+        .btn-action:hover {
+            background: #00cc82;
+            box-shadow: 0 0 20px var(--accent-glow);
+        }
+
+        .table-container {
+            max-height: 400px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #333 #111;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #111; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+        .k-input {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            color: var(--accent);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: bold;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar border-bottom border-dark py-3">
+        <div class="container-fluid px-5">
+            <span class="navbar-brand">
+                DATA<span style="color:var(--accent)">CLUSTERING</span>_SYS
+            </span>
+            <div class="text-end">
+                <small class="text-muted d-block" style="font-size: 0.7rem;">CURRENT DATASET</small>
+                <span class="fw-bold text-white">{{ filename }}</span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-5 py-4">
+        
+        {% if error_msg %}
+        <div class="alert alert-danger border-0 bg-danger bg-opacity-10 text-danger mb-4">
+            <strong>System Error:</strong> {{ error_msg }}
+        </div>
+        {% endif %}
+
+        <div class="row g-4 mb-4">
+            <div class="col-lg-8">
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="card-panel">
+                            <div class="section-header">Spatial Distribution (2D)</div>
+                            <div class="chart-container">
+                                {% if scatter_url %}<img src="{{ scatter_url }}" alt="2D Plot">{% else %}<div class="text-center py-5 text-muted">No Data</div>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card-panel">
+                            <div class="section-header">Depth Analysis (3D)</div>
+                            <div class="chart-container">
+                                {% if scatter3d_url %}<img src="{{ scatter3d_url }}" alt="3D Plot">{% else %}<div class="text-center py-5 text-muted">No Data</div>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card-panel d-flex flex-column">
+                    <div class="section-header">Automated Insights</div>
+                    <div class="flex-grow-1 d-flex flex-column justify-content-center">
+                        {% if insight_text %}
+                            <div class="insight-box mb-3">
+                                {{ insight_text | safe }}
+                            </div>
+                            <p class="text-muted small fst-italic mt-2">
+                                *Insight dihasilkan secara otomatis dengan membandingkan rata-rata fitur klaster terhadap rata-rata global.
+                            </p>
+                        {% else %}
+                            <p class="text-muted text-center">Menunggu data diproses...</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="card-panel">
+                    <div class="section-header">Elbow Method (K-Validation)</div>
+                    <div class="chart-container">
+                        {% if elbow_url %}<img src="{{ elbow_url }}" alt="Elbow">{% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-8">
+                <div class="card-panel">
+                    <div class="section-header">Outlier & Distribution Check</div>
+                    <div class="chart-container">
+                        {% if boxplot_url %}<img src="{{ boxplot_url }}" alt="Boxplot" style="max-height: 300px; object-fit: contain;">{% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mb-5">
+            <div class="col-12">
+                <div class="card-panel">
+                    <div class="section-header">Clustered Data Preview</div>
+                    <div class="table-container">
+                        {% if data_preview %}
+                            {{ data_preview | safe }}
+                        {% else %}
+                            <p class="text-muted text-center py-5">No Data Available.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-control">
+        <div class="container-fluid px-5">
+            <form method="POST" enctype="multipart/form-data" class="row align-items-center g-3">
+                <div class="col-auto">
+                    <label class="text-muted small fw-bold d-block mb-1">JUMLAH KLASTER (K)</label>
+                    <input type="number" name="k_value" class="form-control form-control-lg k-input" value="{{ current_k }}" min="2" max="10" style="width: 100px;">
+                </div>
+                <div class="col">
+                    <label class="text-muted small fw-bold d-block mb-1">UPLOAD DATASET (CSV)</label>
+                    <input type="file" name="file_dataset" class="form-control form-control-lg bg-dark text-white border-secondary" accept=".csv">
+                </div>
+                <div class="col-auto d-flex align-items-end">
+                    <button type="submit" class="btn btn-action btn-lg w-100">
+                        PROSES DATA
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</body>
+</html>
